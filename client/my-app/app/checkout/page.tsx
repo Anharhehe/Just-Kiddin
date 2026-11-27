@@ -130,8 +130,8 @@ export default function CheckoutPage() {
 		return Math.round(subtotal * 0.1);
 	}, [appliedPromo, subtotal]);
 
+	const deliveryCharge = subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_CHARGE;
 	const orderAmount = subtotal - discountAmount;
-	const deliveryCharge = orderAmount >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_CHARGE;
 	const totalAmount = orderAmount + deliveryCharge;
 	const deliveryMessage =
 		deliveryCharge === 0

@@ -5,6 +5,7 @@ import { prisma } from "../lib/prisma";
 import type { AuthenticatedRequest } from "../middleware/auth.middleware";
 
 const DELIVERY_CHARGE = 300;
+const FREE_DELIVERY_THRESHOLD = 3000;
 const PROMO_CODES = ["JK05"] as const;
 
 const orderItemSchema = z.object({
@@ -128,7 +129,8 @@ export async function createOrder(req: AuthenticatedRequest, res: Response) {
   }
 
   const discountAmount = hasPromo ? Math.round(subtotal * 0.1) : 0;
-  const totalAmount = subtotal - discountAmount + DELIVERY_CHARGE;
+  const deliveryCharge = subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_CHARGE;
+  const totalAmount = subtotal - discountAmount + deliveryCharge;
   const orderId = randomUUID();
   const itemsJson = JSON.stringify(parsed.data.items);
 
@@ -202,7 +204,7 @@ export async function createOrder(req: AuthenticatedRequest, res: Response) {
         ${hasPromo ? promoCode : null},
         ${subtotal},
         ${discountAmount},
-        ${DELIVERY_CHARGE},
+        ${deliveryCharge},
         ${totalAmount},
         ${itemsJson}::jsonb,
         'PENDING',
