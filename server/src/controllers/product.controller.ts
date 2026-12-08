@@ -3,9 +3,8 @@ import { Response } from "express";
 import type { Request } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
-import { supabaseAdmin } from "../lib/supabase";
+import { deleteFromR2, uploadToR2 } from "../lib/r2";
 
-const PRODUCT_IMAGE_BUCKET = "product-images";
 function getOriginalPrice(price: number, discountPercent: number, originalPrice?: number | null) {
   if (typeof originalPrice === "number") {
     return originalPrice;
@@ -613,7 +612,11 @@ export async function deleteProduct(req: { params: { productId?: string } }, res
   }
 
   if (product.images.length > 0) {
-    await supabaseAdmin.storage.from(PRODUCT_IMAGE_BUCKET).remove(product.images.map((image) => image.path));
+    try {
+      await deleteFromR2(product.images.map((image) => image.path));
+    } catch (error) {
+      console.error("Failed to delete product images from R2:", error);
+    }
   }
 
   await prisma.product.delete({ where: { id: productId } });
@@ -654,21 +657,16 @@ export async function uploadProductImage(req: { params: { productId?: string }; 
   }
 
   const bucketPath = `${productId}/${randomUUID()}-${parsed.data.fileName.replace(/\s+/g, "-")}`;
-  const buffer = new Uint8Array(Buffer.from(splitBase64Data(parsed.data.base64), "base64"));
-
-  const uploadResult = await supabaseAdmin.storage.from(PRODUCT_IMAGE_BUCKET).upload(bucketPath, buffer, {
-    contentType: parsed.data.contentType,
-    upsert: false,
-  });
-
-  if (uploadResult.error) {
+  const buffer = Buffer.from(splitBase64Data(parsed.data.base64), "base64");
+  let publicUrl: string;
+  try {
+    publicUrl = await uploadToR2(bucketPath, buffer, parsed.data.contentType);
+  } catch (error) {
     return res.status(500).json({
       success: false,
-      message: uploadResult.error.message || "Failed to upload image",
+      message: error instanceof Error ? error.message : "Failed to upload image",
     });
   }
-
-  const publicUrl = supabaseAdmin.storage.from(PRODUCT_IMAGE_BUCKET).getPublicUrl(bucketPath).data.publicUrl;
 
   const shouldPromotePrimary = parsed.data.isPrimary || product.images.length === 0;
 
@@ -724,7 +722,12 @@ export async function deleteProductImage(req: { params: { productId?: string; im
     });
   }
 
-  await supabaseAdmin.storage.from(PRODUCT_IMAGE_BUCKET).remove([image.path]);
+  try {
+    await deleteFromR2([image.path]);
+  } catch (error) {
+    console.error("Failed to delete product image from R2:", error);
+  }
+
   await prisma.productImage.delete({ where: { id: imageId } });
 
   return res.status(200).json({
@@ -772,15 +775,13 @@ export async function uploadProductImages(req: Request, res: Response) {
     const file = uploadedFiles[index];
     const bucketPath = `${productId}/${randomUUID()}-${file.originalname.replace(/\s+/g, "-")}`;
 
-    const uploadResult = await supabaseAdmin.storage.from(PRODUCT_IMAGE_BUCKET).upload(bucketPath, new Uint8Array(file.buffer), {
-      contentType: file.mimetype || "image/jpeg",
-      upsert: false,
-    });
-
-    if (uploadResult.error) {
+    let publicUrl: string;
+    try {
+      publicUrl = await uploadToR2(bucketPath, file.buffer, file.mimetype || "image/jpeg");
+    } catch (error) {
       return res.status(500).json({
         success: false,
-        message: uploadResult.error.message || "Failed to upload image",
+        message: error instanceof Error ? error.message : "Failed to upload image",
       });
     }
 
@@ -792,8 +793,6 @@ export async function uploadProductImages(req: Request, res: Response) {
         data: { type: "GALLERY" },
       });
     }
-
-    const publicUrl = supabaseAdmin.storage.from(PRODUCT_IMAGE_BUCKET).getPublicUrl(bucketPath).data.publicUrl;
 
     const image = await prisma.productImage.create({
       data: {
