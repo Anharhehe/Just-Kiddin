@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { GoogleAnalytics } from "@next/third-parties/google";
 import "./globals.css";
 import { ThemeProvider } from "./context/ThemeContext";
 import { AudienceProvider } from "./context/AudienceContext";
@@ -111,6 +112,8 @@ export const viewport = {
   maximumScale: 1,
 };
 
+const gaId = process.env.NEXT_PUBLIC_GA_ID;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -139,6 +142,9 @@ export default function RootLayout({
           </AudienceProvider>
         </ThemeProvider>
       </body>
+      {process.env.NODE_ENV === "production" && gaId && (
+        <GoogleAnalytics gaId={gaId} />
+      )}
     </html>
   );
 }
