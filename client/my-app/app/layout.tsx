@@ -138,13 +138,11 @@ export default function RootLayout({
               <AnnouncementPanel />
               <LayoutShell>{children}</LayoutShell>
               <WhatsAppWidget />
+              {gaId && <GoogleAnalytics gaId={gaId} />}
             </CartProvider>
           </AudienceProvider>
         </ThemeProvider>
       </body>
-      {process.env.NODE_ENV === "production" && gaId && (
-        <GoogleAnalytics gaId={gaId} />
-      )}
     </html>
   );
 }
