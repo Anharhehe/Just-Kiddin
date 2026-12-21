@@ -97,21 +97,22 @@ function signAccessToken(payload: AuthJwtPayload) {
   return jwt.sign(payload, env.JWT_SECRET, options);
 }
 
+const authCookieOptions = {
+  httpOnly: true,
+  secure: env.NODE_ENV === "production",
+  sameSite: "lax" as const,
+  ...(env.NODE_ENV === "production" ? { domain: ".justkidin.store" } : {}),
+};
+
 function setAuthCookie(res: Response, token: string) {
   res.cookie("jk_access_token", token, {
-    httpOnly: true,
-    secure: env.NODE_ENV === "production",
-    sameSite: env.NODE_ENV === "production" ? "none" : "lax",
-    maxAge: 1000 * 60 * 60 * 24 * 7
+    ...authCookieOptions,
+    maxAge: 1000 * 60 * 60 * 24 * 7,
   });
 }
 
 function clearAuthCookie(res: Response) {
-  res.clearCookie("jk_access_token", {
-    httpOnly: true,
-    secure: env.NODE_ENV === "production",
-    sameSite: env.NODE_ENV === "production" ? "none" : "lax"
-  });
+  res.clearCookie("jk_access_token", authCookieOptions);
 }
 
 export async function registerWithEmail(req: Request, res: Response) {
