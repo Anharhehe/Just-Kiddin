@@ -2,7 +2,7 @@
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -27,8 +27,6 @@ const DELIVERY_CHARGE = 300;
 const FREE_DELIVERY_THRESHOLD = 3000;
 const FONT_HEADING = "'Quicksand', sans-serif";
 const ORDER_CONFIRMATION_STORAGE_KEY = "jk-order-confirmation";
-
-const PROMO_CODES = ["JK05"];
 
 function formatCurrency(amount: number) {
 	return `PKR ${amount.toLocaleString()}`;
@@ -116,20 +114,13 @@ export default function CheckoutPage() {
 	const [account, setAccount] = useState<AccountProfile | null>(null);
 	const [accountLoading, setAccountLoading] = useState(true);
 	const [promoInput, setPromoInput] = useState("");
-	const [appliedPromo, setAppliedPromo] = useState("");
 	const [promoMessage, setPromoMessage] = useState("");
-	const [promoError, setPromoError] = useState("");
-	const [checkingPromo, setCheckingPromo] = useState(false);
 	const [placingOrder, setPlacingOrder] = useState(false);
 	const [submitError, setSubmitError] = useState("");
 	const [accessoryProducts, setAccessoryProducts] = useState<ProductCard[]>([]);
 	const [loadingAccessories, setLoadingAccessories] = useState(false);
 
-	const discountAmount = useMemo(() => {
-		if (!appliedPromo) return 0;
-		return Math.round(subtotal * 0.1);
-	}, [appliedPromo, subtotal]);
-
+	const discountAmount = 0;
 	const deliveryCharge = subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_CHARGE;
 	const orderAmount = subtotal - discountAmount;
 	const totalAmount = orderAmount + deliveryCharge;
@@ -213,63 +204,10 @@ export default function CheckoutPage() {
 	const updateField = (name: keyof FormState, value: string) => {
 		if (account && (name === "fullName" || name === "email")) return;
 		setForm((prev) => ({ ...prev, [name]: value }));
-		if (name === "email") {
-			setAppliedPromo("");
-			setPromoMessage("");
-		}
 	};
 
-	const handleApplyPromo = async () => {
-		const normalized = promoInput.trim().toUpperCase();
-		if (!normalized) {
-			setAppliedPromo("");
-			setPromoError("Enter a promo code first.");
-			setPromoMessage("");
-			return;
-		}
-
-		if (!PROMO_CODES.includes(normalized)) {
-			setAppliedPromo("");
-			setPromoMessage("");
-			setPromoError("Invalid promo code.");
-			return;
-		}
-
-		if (accountLoading) {
-			setAppliedPromo("");
-			setPromoMessage("");
-			setPromoError("Checking your account. Please try again in a moment.");
-			return;
-		}
-
-		if (!account) {
-			setAppliedPromo("");
-			setPromoMessage("");
-			setPromoError("Sign in to use JK05. This offer is for registered customers.");
-			return;
-		}
-
-		setCheckingPromo(true);
-		setPromoError("");
-		setPromoMessage("");
-		try {
-			const query = new URLSearchParams({ promoCode: normalized });
-			const response = await fetch(`${API_BASE_URL}/api/orders/validate-promo?${query.toString()}`, {
-				credentials: "include",
-			});
-			const payload = (await response.json().catch(() => null)) as { success?: boolean; message?: string } | null;
-			if (!response.ok || !payload?.success) {
-				throw new Error(payload?.message ?? "Could not validate promo code.");
-			}
-
-			setAppliedPromo(normalized);
-			setPromoMessage(`${normalized} applied. You saved 10% on subtotal.`);
-		} catch (error) {
-			setAppliedPromo("");
-			setPromoError(error instanceof Error ? error.message : "Could not validate promo code.");
-		} finally {
-			setCheckingPromo(false);
-		}
+	const handleApplyPromo = () => {
+		setPromoMessage(promoInput.trim() ? "Promo code is expired." : "Enter a promo code first.");
 	};
 
 	const handlePlaceOrder = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -281,8 +219,6 @@ export default function CheckoutPage() {
 			return;
 		}
 
-		const promoCode = appliedPromo || promoInput.trim().toUpperCase();
-
 		setPlacingOrder(true);
 
 		try {
@@ -293,7 +229,6 @@ export default function CheckoutPage() {
 				body: JSON.stringify({
 					customer: form,
 					items,
-					promoCode: promoCode || null,
 				}),
 			});
 
@@ -348,7 +283,6 @@ export default function CheckoutPage() {
 					items: items
 						.map((item) => `${item.name}${item.size ? ` (Size ${item.size})` : ""} x${item.quantity} - ${formatCurrency(item.price * item.quantity)}`)
 						.join("\n"),
-					promoCode: promoCode || "None",
 					subtotal: formatCurrency(subtotal),
 					discount: formatCurrency(discountAmount),
 					deliveryCharge: deliveryCharge === 0 ? "Free" : formatCurrency(deliveryCharge),
@@ -407,7 +341,7 @@ export default function CheckoutPage() {
 					<h1 className="text-4xl font-bold text-[#0F2540]">
 						Place your order
 					</h1>
-					<p className="text-sm text-[#7A6F5D]">Fill in your details, apply a promo code if you have one, and confirm the order.</p>
+					<p className="text-sm text-[#7A6F5D]">Fill in your details and confirm your order.</p>
 				</div>
 
 				<form onSubmit={handlePlaceOrder} className="mt-10 grid items-stretch gap-8 lg:grid-cols-[1.2fr_0.8fr]">
@@ -458,29 +392,28 @@ export default function CheckoutPage() {
 						<h3 className="text-lg font-bold text-[#0F2540]" style={{ fontFamily: FONT_HEADING }}>
 							Promo code
 						</h3>
-						<p className="mt-1 text-sm text-[#7A6F5D]">Apply promo code to get 10% discount.</p>
 						<div className="mt-4 flex flex-col gap-3 sm:flex-row">
 							<div className="relative flex-1">
 								<BadgePercent className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7A6F5D]" />
 								<input
 									value={promoInput}
-									onChange={(event) => setPromoInput(event.target.value)}
-									placeholder="JK05"
+									onChange={(event) => {
+										setPromoInput(event.target.value);
+										setPromoMessage("");
+									}}
+									placeholder="Enter promo code"
 									className="h-11 w-full rounded-xl border border-[#e3dccb] bg-white pl-10 pr-3 text-sm text-[#0F2540] outline-none transition-colors focus:border-[#ff7d6b]"
 								/>
 							</div>
 							<button
 								type="button"
 								onClick={handleApplyPromo}
-								disabled={checkingPromo}
-								className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0F2540] px-5 text-sm font-semibold text-white transition-transform duration-200 hover:scale-105 disabled:cursor-wait disabled:opacity-70"
+								className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0F2540] px-5 text-sm font-semibold text-white transition-transform duration-200 hover:scale-105"
 							>
-								{checkingPromo ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-								{checkingPromo ? "Checking" : "Apply"}
+								Apply
 							</button>
 						</div>
-						{promoMessage ? <p className="mt-3 text-sm text-emerald-600">{promoMessage}</p> : null}
-						{promoError ? <p className="mt-3 text-sm text-red-600">{promoError}</p> : null}
+						{promoMessage ? <p className="mt-3 text-sm text-red-600" role="status">{promoMessage}</p> : null}
 					</div>
 
 					{submitError ? <p className="text-sm text-red-600">{submitError}</p> : null}
@@ -530,10 +463,6 @@ export default function CheckoutPage() {
 						<div className="flex items-center justify-between">
 							<span>Subtotal</span>
 							<span className="font-semibold text-[#0F2540]">{formatCurrency(subtotal)}</span>
-						</div>
-						<div className="flex items-center justify-between">
-							<span>Promo discount</span>
-							<span className="font-semibold text-emerald-600">-{formatCurrency(discountAmount)}</span>
 						</div>
 						<div className="flex items-center justify-between">
 							<span>Delivery charge</span>

@@ -36,12 +36,14 @@ function WelcomePromoOverlay({ onDismiss, onExplore }: { onDismiss: () => void; 
         <h2 id="welcome-promo-title" className="mt-3 text-3xl font-extrabold text-[#293A55]" style={{ fontFamily: "'Quicksand', sans-serif" }}>
           Welcome to Just Kidin
         </h2>
-        <p className="mt-3 text-sm leading-6 text-[#5c5445]">
-          New here? Get an extra 10% off your first order with this one-time promo code.
+        <p className="text-4xl font-extrabold tracking-tight text-[#E8735F] sm:text-5xl"
+          style={{ fontFamily: "'Quicksand', sans-serif" }}
+        >
+          30% &amp; 35% OFF
         </p>
-        <div className="mx-auto mt-5 w-fit rounded-xl border border-dashed border-[#7FA08D] bg-[#F4F8F5] px-6 py-3 text-xl font-extrabold tracking-[0.12em] text-[#293A55]">
-          JK05
-        </div>
+        <p className="mt-2 text-sm font-extrabold uppercase tracking-[0.12em] text-[#293A55] sm:text-base">
+          On our entire stock
+        </p>
         <button
           type="button"
           onClick={onExplore}

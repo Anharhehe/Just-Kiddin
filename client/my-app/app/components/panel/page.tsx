@@ -8,15 +8,13 @@ const BANNER_BG_COLOR = "#e8dbc8"; // warm ivory
 
 const messages: string[] = [
   "FREE Shipping on Orders Above Rs. 3,000",
-  "Flat 20% OFF on Your First Order – Shop Now!",
-  "Buy 2, Get 1 FREE on Selected Kids Collection",
+  "30% and 35% OFF on Our Entire Stock – Limited Time Only!",
   "New Arrivals Just Dropped – Dress Your Little One in Style",
   "Premium Baby & Toddler Clothing at Affordable Prices",
   "Easy 7-Day Exchange for a Worry-Free Shopping Experience",
   "Cash on Delivery Available All Across Pakistan",
   "Trusted by Thousands of Happy Parents Nationwide",
   "Special Discounts on Matching Family & Kids Outfits",
-  "Limited-Time Sale – Save Up to 50% Before It's Gone!",
 ];
 
 const DISPLAY_DURATION = 5000; // ms each message stays fully visible
@@ -71,7 +69,7 @@ export default function AnnouncementPanel() {
       {/* message */}
       <div className="flex items-center justify-center min-h-[24px]">
         <p
-          className="flex items-center gap-2 text-sm font-medium text-neutral-800 text-center transition-opacity ease-in-out"
+          className="flex items-center gap-2 text-sm font-bold text-neutral-800 text-center transition-opacity ease-in-out"
           style={{
             opacity: visible ? 1 : 0,
             transitionDuration: `${FADE_DURATION}ms`,

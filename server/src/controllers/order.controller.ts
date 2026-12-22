@@ -96,6 +96,13 @@ export async function createOrder(req: AuthenticatedRequest, res: Response) {
     });
   }
 
+  if (hasPromo) {
+    return res.status(400).json({
+      success: false,
+      message: "Promo code is expired.",
+    });
+  }
+
   const accountUser = req.user?.id
     ? await prisma.user.findUnique({
         where: { id: req.user.id },

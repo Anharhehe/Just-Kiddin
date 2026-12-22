@@ -621,7 +621,7 @@ export default function ProductDetailPage({
           </div>
 
           {/* Details — more compact */}
-          <div className="grid w-full gap-5 xl:grid-cols-[minmax(0,1fr)_19rem] xl:items-start">
+          <div className="flex w-full flex-col gap-5">
             <div className="flex w-full flex-col justify-center gap-3.5">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-widest text-[#7FA08D]" style={{ fontFamily: FONT_HEADING }}>
@@ -779,8 +779,59 @@ export default function ProductDetailPage({
 
             </div>
           </div>
-            <div className="mx-auto w-full max-w-xs xl:sticky xl:top-6">
-              <aside className="rounded-[1.5rem] border border-[#E8DDCC] bg-[#FCF5EE] p-4 shadow-[0_10px_28px_rgba(41,58,85,0.06)]">
+            <div className="mx-auto w-full max-w-xs">
+              <div className="mt-4 flex flex-col gap-2.5">
+                <div className="flex items-stretch gap-2.5">
+                  <button
+                    type="button"
+                    onClick={handleAddToCart}
+                    className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full border border-[#D8CCBC] bg-white px-4 text-sm font-bold text-[#3d372c] transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                    style={{ fontFamily: FONT_HEADING }}
+                  >
+                    <ShoppingCart className="h-4 w-4" />
+                    Add to Cart
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void toggleFav(product)}
+                    className={`flex h-14 flex-1 items-center justify-center gap-2 rounded-full border px-4 text-sm font-bold transition-transform hover:scale-105 cursor-pointer ${
+                      favourited
+                        ? "border-rose-400 bg-rose-50 text-rose-500"
+                        : "border-[#D8CCBC] bg-white text-[#3d372c]"
+                    }`}
+                    style={{ fontFamily: FONT_HEADING }}
+                  >
+                    <Heart className={`h-4 w-4 ${favourited ? "fill-rose-500 text-rose-500" : ""}`} />
+                    {favourited ? "Favourited" : "Favourite"}
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleBuyNow}
+                  className="flex h-14 w-full items-center justify-center gap-2 rounded-full px-4 text-base font-bold text-white transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                  style={{ background: "#7FA08D", fontFamily: FONT_HEADING }}
+                >
+                  <Zap className="h-4 w-4" />
+                  Buy Now
+                </button>
+
+                {actionMessage ? (
+                  <p
+                    className={`text-center text-sm font-medium ${
+                      actionMessage.startsWith("Please choose a size")
+                        ? "text-red-600"
+                        : "text-[#7FA08D]"
+                    }`}
+                    aria-live="polite"
+                  >
+                    {actionMessage}
+                  </p>
+                ) : null}
+              </div>
+
+              <aside className="mt-5 rounded-[1.5rem] border border-[#E8DDCC] bg-[#FCF5EE] p-4 shadow-[0_10px_28px_rgba(41,58,85,0.06)]">
                 <div className="space-y-3">
                   <div className="rounded-2xl bg-white px-4 py-4 shadow-sm">
                     <div className="flex items-start gap-3">
@@ -822,51 +873,6 @@ export default function ProductDetailPage({
                   </div>
                 </div>
               </aside>
-
-              {/* CTA buttons — below the express section, outside its div */}
-              <div className="mt-4 flex flex-col gap-2.5">
-                <div className="flex items-stretch gap-2.5">
-                  <button
-                    type="button"
-                    onClick={handleAddToCart}
-                    className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full border border-[#D8CCBC] bg-white px-4 text-sm font-bold text-[#3d372c] transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-                    style={{ fontFamily: FONT_HEADING }}
-                  >
-                    <ShoppingCart className="h-4 w-4" />
-                    Add to Cart
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => void toggleFav(product)}
-                    className={`flex h-14 flex-1 items-center justify-center gap-2 rounded-full border px-4 text-sm font-bold transition-transform hover:scale-105 cursor-pointer ${
-                      favourited
-                        ? "border-rose-400 bg-rose-50 text-rose-500"
-                        : "border-[#D8CCBC] bg-white text-[#3d372c]"
-                    }`}
-                    style={{ fontFamily: FONT_HEADING }}
-                  >
-                    <Heart className={`h-4 w-4 ${favourited ? "fill-rose-500 text-rose-500" : ""}`} />
-                    {favourited ? "Favourited" : "Favourite"}
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleBuyNow}
-                  className="flex h-14 w-full items-center justify-center gap-2 rounded-full px-4 text-base font-bold text-white transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-                  style={{ background: "#7FA08D", fontFamily: FONT_HEADING }}
-                >
-                  <Zap className="h-4 w-4" />
-                  Buy Now
-                </button>
-
-                {actionMessage ? (
-                  <p className="text-center text-sm font-medium text-[#7FA08D]" aria-live="polite">
-                    {actionMessage}
-                  </p>
-                ) : null}
-              </div>
             </div>
           </div>
         </div>
